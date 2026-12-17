@@ -6,7 +6,10 @@ import plotly.express as px
 import streamlit as st
 from dotenv import load_dotenv
 
-from src.data import TARGET, load_uci_dataset, load_uploaded_csv, missing_value_summary, validate_data
+from src.data import (
+    TARGET, UCI_CATEGORICAL_COLUMNS, load_uci_dataset, load_uploaded_csv,
+    missing_value_summary, numeric_measurement_columns, validate_data,
+)
 from src.analytics import portfolio_summary, default_by_segment, run_duckdb_summary
 from src.modeling import train_model
 from src.ai import ask_gemini
@@ -166,14 +169,22 @@ with quality:
     st.subheader("Data quality checks")
     q1, q2, q3, q4, q5 = st.columns(5)
     q1.metric("Missing cells", f"{checks['missing_cells']:,}")
-    q2.metric("Duplicate rows", f"{checks['duplicate_rows']:,}")
+    q2.metric("Exact duplicate rows", f"{checks['duplicate_rows']:,}")
     q3.metric("Columns", checks["columns"])
     q4.metric("Missing target", checks["target_missing"] if checks["target_missing"] is not None else "N/A")
     q5.metric("Invalid target", checks["target_invalid"] if checks["target_invalid"] is not None else "N/A")
 
     missing = missing_value_summary(frame)
-    st.dataframe(missing[missing["missing"] > 0].sort_values("missing", ascending=False),
-                 use_container_width=True, hide_index=True)
+    missing = missing[missing["missing"] > 0].sort_values("missing", ascending=False)
+    if missing.empty:
+        st.success("No missing values found in this dataset.")
+    else:
+        st.dataframe(missing, use_container_width=True, hide_index=True)
+
+    st.caption(
+        "Exact duplicates are reported, not removed automatically. Their interpretation depends "
+        "on whether the source includes a unique customer identifier."
+    )
 
     st.subheader("Column profile")
     profile = pd.DataFrame({
@@ -185,10 +196,7 @@ with quality:
     })
     st.dataframe(profile, use_container_width=True, hide_index=True)
 
-    numeric_columns = [
-        column for column in frame.select_dtypes(include="number").columns
-        if column not in {"ID", "id", TARGET}
-    ]
+    numeric_columns = numeric_measurement_columns(frame)
     if numeric_columns:
         st.subheader("Numeric distributions")
         selected_numeric = st.selectbox("Choose a numeric field", numeric_columns)
@@ -200,11 +208,12 @@ with quality:
         )
         st.plotly_chart(fig, use_container_width=True)
 
-    correlation_data = frame.select_dtypes(include="number").drop(
-        columns=["ID", "id"], errors="ignore"
-    )
+    correlation_columns = numeric_columns.copy()
+    if TARGET in frame.columns and pd.api.types.is_numeric_dtype(frame[TARGET]):
+        correlation_columns.append(TARGET)
+    correlation_data = frame[correlation_columns]
     if correlation_data.shape[1] >= 2:
-        st.subheader("Numeric correlation matrix")
+        st.subheader("Numeric measurement correlation matrix")
         correlation = correlation_data.corr(numeric_only=True)
         fig = px.imshow(
             correlation,
@@ -215,7 +224,10 @@ with quality:
             title="Pairwise numeric correlations",
         )
         st.plotly_chart(fig, use_container_width=True)
-        st.caption("Correlations describe association and do not establish causation.")
+        st.caption(
+            "Coded categorical fields are excluded from this Pearson correlation matrix. "
+            "The binary target is included for exploratory comparison. Correlation does not establish causation."
+        )
 
     st.subheader("DuckDB portfolio query")
     st.caption("Fixed aggregate query; no user-generated SQL is executed.")
