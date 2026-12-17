@@ -106,7 +106,12 @@ with overview:
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Records", f"{summary['records']:,}")
     c2.metric("Observed defaults", f"{summary['defaults']:,}")
-    c3.metric("Default rate", f"{summary['default_rate']:.1%}")
+    default_rate_display = (
+        f"{summary['default_rate']:.1%}"
+        if summary["default_rate"] is not None
+        else "N/A"
+    )
+    c3.metric("Default rate", default_rate_display)
     c4.metric("Non-defaults", f"{summary['non_defaults']:,}")
     portfolio_export = pd.DataFrame([{
         "source": st.session_state.source,
@@ -261,7 +266,11 @@ with ai_tab:
     if st.button("Generate explanation", disabled=not question.strip()):
         context = {
             **summary,
-            "default_rate_percent": round(summary["default_rate"] * 100, 2),
+            "default_rate_percent": (
+                round(summary["default_rate"] * 100, 2)
+                if summary["default_rate"] is not None
+                else None
+            ),
             "source": st.session_state.source,
             "available_columns": list(frame.columns),
         }
