@@ -36,6 +36,15 @@ def test_model_rejects_non_binary_target_values():
         train_model(frame)
 
 
+def test_model_rejects_fractional_target_values_without_truncating():
+    frame = model_frame()
+    frame[TARGET] = frame[TARGET].astype(float)
+    frame.loc[0, TARGET] = 1.5
+
+    with pytest.raises(ValueError, match="only 0 and 1"):
+        train_model(frame)
+
+
 def test_model_rejects_unknown_model_name():
     with pytest.raises(ValueError, match="Unsupported model"):
         train_model(model_frame(), "Gradient Boosting")
