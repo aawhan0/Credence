@@ -26,4 +26,4 @@ The model is an exploratory baseline. Top model signals are shown using Random F
 
 ## AI analyst
 
-Gemini receives the user's question and a compact aggregate summary. It does not receive row-level customer records. The prompt instructs the model not to invent facts, infer causality, or make lending decisions. LLM output must still be checked by an analyst.
+Gemini receives the user's question and an allowlisted aggregate context (portfolio counts, rates, source name, and column names). The wrapper discards arbitrary extra keys, including row-level records, before constructing the API request. Core behavior rules are sent separately through the SDK's system-instruction configuration; the analyst question is explicitly treated as untrusted input. Empty questions and questions over 2,000 characters are rejected locally. These safeguards reduce accidental disclosure and prompt-injection risk but do not guarantee model correctness. LLM output must still be checked by an analyst.
