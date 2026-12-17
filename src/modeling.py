@@ -22,6 +22,10 @@ def train_model(frame: pd.DataFrame, model_name: str = "Logistic Regression") ->
     data, y = data.loc[valid], y.loc[valid].astype(int)
     X = data.drop(columns=[TARGET], errors="ignore")
     X = X.drop(columns=["ID", "id"], errors="ignore")
+    # These UCI fields are category codes, not continuous measurements.
+    for column in ["SEX", "EDUCATION", "MARRIAGE"]:
+        if column in X.columns:
+            X[column] = X[column].astype("string")
 
     if y.nunique() != 2:
         raise ValueError("Target must contain exactly two classes (0 and 1).")
