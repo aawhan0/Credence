@@ -37,7 +37,7 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-The tests cover CSV loading, target-label validation, portfolio calculations, DuckDB aggregation, and model preprocessing.
+The tests cover Streamlit startup, CSV and UCI loading, target-label validation, portfolio calculations, DuckDB aggregation, model preprocessing, and the AI key guard.
 
 ## Gemini setup (optional)
 
