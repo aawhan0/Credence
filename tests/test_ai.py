@@ -79,7 +79,7 @@ def test_ai_analyst_hides_raw_provider_errors(monkeypatch):
     monkeypatch.setattr(genai, "Client", FakeClient)
     monkeypatch.setenv("GEMINI_API_KEY", "test-only-key")
 
-    with pytest.raises(RuntimeError, match="Gemini request failed") as error:
+    with pytest.raises(RuntimeError, match="Gemini could not complete the request") as error:
         ask_gemini("Summarize the portfolio.", {"records": 10})
 
     assert "PRIVATE_PROVIDER_TOKEN" not in str(error.value)
