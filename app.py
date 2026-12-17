@@ -171,6 +171,23 @@ with model_tab:
         cm_frame = pd.DataFrame(cm, index=["Actual 0", "Actual 1"], columns=["Predicted 0", "Predicted 1"])
         st.write("Confusion matrix")
         st.dataframe(cm_frame, use_container_width=False)
+
+        importance = result.get("feature_importance")
+        if importance is not None and not importance.empty:
+            st.subheader("Top model signals")
+            st.caption(
+                "Relative signal strength within this fitted model. These associations are not causal "
+                and must not be treated as lending rules."
+            )
+            fig = px.bar(
+                importance.sort_values("importance", ascending=True),
+                x="importance",
+                y="feature",
+                orientation="h",
+                title="Top 20 features by model signal strength",
+            )
+            st.plotly_chart(fig, use_container_width=True)
+
         st.caption("Use precision, recall and ROC-AUC alongside accuracy; the target classes are imbalanced.")
 
 with ai_tab:
