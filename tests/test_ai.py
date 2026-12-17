@@ -63,3 +63,24 @@ def test_ai_analyst_rejects_empty_or_oversized_questions_before_api_call(monkeyp
 
     with pytest.raises(ValueError, match="2,000 characters"):
         ask_gemini("x" * 2001, {"records": 10})
+
+
+def test_ai_analyst_hides_raw_provider_errors(monkeypatch):
+    from google import genai
+
+    class FakeModels:
+        def generate_content(self, *, model, contents, config):
+            raise RuntimeError("provider detail contains PRIVATE_PROVIDER_TOKEN")
+
+    class FakeClient:
+        def __init__(self, api_key):
+            self.models = FakeModels()
+
+    monkeypatch.setattr(genai, "Client", FakeClient)
+    monkeypatch.setenv("GEMINI_API_KEY", "test-only-key")
+
+    with pytest.raises(RuntimeError, match="Gemini request failed") as error:
+        ask_gemini("Summarize the portfolio.", {"records": 10})
+
+    assert "PRIVATE_PROVIDER_TOKEN" not in str(error.value)
+    assert "internet connection" in str(error.value)
