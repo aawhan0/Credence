@@ -28,6 +28,17 @@ streamlit run app.py
 
 Open the local URL printed by Streamlit.
 
+## Run automated tests
+
+Install the development dependencies and run the test suite:
+
+```powershell
+pip install -r requirements-dev.txt
+pytest -q
+```
+
+The tests cover CSV loading, target-label validation, portfolio calculations, DuckDB aggregation, and model preprocessing.
+
 ## Gemini setup (optional)
 
 1. Create a free API key in [Google AI Studio](https://aistudio.google.com/).
