@@ -143,6 +143,49 @@ with quality:
     missing = frame.isna().sum().rename("missing").reset_index(names="column")
     st.dataframe(missing[missing["missing"] > 0].sort_values("missing", ascending=False),
                  use_container_width=True, hide_index=True)
+
+    st.subheader("Column profile")
+    profile = pd.DataFrame({
+        "column": frame.columns,
+        "data_type": [str(dtype) for dtype in frame.dtypes],
+        "non_null": frame.notna().sum().values,
+        "missing": frame.isna().sum().values,
+        "distinct": frame.nunique(dropna=True).values,
+    })
+    st.dataframe(profile, use_container_width=True, hide_index=True)
+
+    numeric_columns = [
+        column for column in frame.select_dtypes(include="number").columns
+        if column not in {"ID", "id", TARGET}
+    ]
+    if numeric_columns:
+        st.subheader("Numeric distributions")
+        selected_numeric = st.selectbox("Choose a numeric field", numeric_columns)
+        fig = px.histogram(
+            frame,
+            x=selected_numeric,
+            nbins=40,
+            title=f"Distribution of {selected_numeric}",
+        )
+        st.plotly_chart(fig, use_container_width=True)
+
+    correlation_data = frame.select_dtypes(include="number").drop(
+        columns=["ID", "id"], errors="ignore"
+    )
+    if correlation_data.shape[1] >= 2:
+        st.subheader("Numeric correlation matrix")
+        correlation = correlation_data.corr(numeric_only=True)
+        fig = px.imshow(
+            correlation,
+            text_auto=".2f",
+            aspect="auto",
+            zmin=-1,
+            zmax=1,
+            title="Pairwise numeric correlations",
+        )
+        st.plotly_chart(fig, use_container_width=True)
+        st.caption("Correlations describe association and do not establish causation.")
+
     st.subheader("DuckDB portfolio query")
     st.caption("Fixed aggregate query; no user-generated SQL is executed.")
     try:
