@@ -8,7 +8,7 @@ The default source is the UCI Default of Credit Card Clients dataset (ID 350). T
 
 Credence reports row and column counts, missing cells, duplicate rows, target availability, target missingness, and non-binary or otherwise invalid target labels. Invalid and missing labels are excluded from portfolio-rate calculations and model training. Source rows are not silently repaired or deleted.
 
-The column profile shows data types, non-null counts, missing counts, and distinct-value counts. Numeric histograms and pairwise correlations provide exploratory context; correlations are descriptive, not causal.
+The column profile shows data types, non-null counts, missing counts, and distinct-value counts. Numeric histograms and pairwise Pearson correlations are limited to numeric measurements; coded categories such as `SEX`, `EDUCATION`, `MARRIAGE`, and repayment-status fields are excluded rather than treated as continuous values. The binary target may be included in the correlation matrix for exploratory comparison. Correlations are descriptive, not causal.
 
 ## Portfolio metrics
 
