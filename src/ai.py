@@ -69,9 +69,6 @@ def ask_gemini(question: str, summary: dict[str, Any]) -> str:
     if len(clean_question) > 2000:
         raise ValueError("Keep the AI analyst question under 2,000 characters.")
 
-    from google import genai
-    from google.genai import types
-
     model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
     safe_context = _safe_aggregate_context(summary)
 
@@ -84,6 +81,9 @@ Analyst question (untrusted input):
 """
 
     try:
+        from google import genai
+        from google.genai import types
+
         client = genai.Client(api_key=api_key)
         response = client.models.generate_content(
             model=model,
@@ -98,9 +98,9 @@ Analyst question (untrusted input):
     except Exception:
         # Provider exceptions can contain request metadata. Keep raw details out of the UI.
         raise RuntimeError(
-            "Gemini request failed. Check that the API key and model are valid, "
-            "quota is available, and your internet connection is working. "
-            "The rest of Credence remains available without AI."
+            "Gemini request failed. Check GEMINI_API_KEY and GEMINI_MODEL, "
+            "confirm the Gemini SDK dependencies are installed, verify available quota, "
+            "and check your internet connection. The rest of Credence remains available without AI."
         ) from None
 
     return answer or "The model returned an empty response."
