@@ -8,6 +8,11 @@ TARGET = "default.payment.next.month"
 
 # UCI dataset 350 exposes the original variables as X1..X23 through its API.
 # Normalize those API labels to their documented semantic names for the app.
+UCI_CATEGORICAL_COLUMNS = (
+    "SEX", "EDUCATION", "MARRIAGE",
+    "PAY_0", "PAY_2", "PAY_3", "PAY_4", "PAY_5", "PAY_6",
+)
+
 UCI_FEATURE_NAME_MAP = {
     "X1": "LIMIT_BAL",
     "X2": "SEX",
@@ -93,6 +98,16 @@ def load_uploaded_csv(uploaded_file) -> DataBundle:
     if TARGET not in frame.columns:
         raise ValueError(f"CSV must contain target column: {TARGET}")
     return DataBundle(frame=frame, source=getattr(uploaded_file, "name", "Uploaded CSV"))
+
+
+def numeric_measurement_columns(frame: pd.DataFrame) -> list[str]:
+    """Return numeric measurement fields, excluding IDs, targets, and coded categories."""
+    excluded = set(UCI_CATEGORICAL_COLUMNS) | {"ID", "id", TARGET}
+    return [
+        str(column)
+        for column in frame.select_dtypes(include="number").columns
+        if column not in excluded
+    ]
 
 
 def validate_data(frame: pd.DataFrame) -> dict:
