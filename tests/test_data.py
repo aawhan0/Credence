@@ -1,6 +1,9 @@
 from io import StringIO
 
-from src.data import TARGET, load_uploaded_csv, missing_value_summary, validate_data
+from src.data import (
+    TARGET, load_uploaded_csv, missing_value_summary,
+    numeric_measurement_columns, validate_data,
+)
 
 
 class NamedStringIO(StringIO):
@@ -87,3 +90,20 @@ def test_missing_value_summary_uses_column_and_missing_headers():
         "AGE": 1,
         "LIMIT_BAL": 1,
     }
+
+
+
+def test_numeric_measurement_columns_excludes_coded_categories_id_and_target():
+    import pandas as pd
+
+    frame = pd.DataFrame({
+        "LIMIT_BAL": [1000, 2000],
+        "AGE": [25, 42],
+        "SEX": [1, 2],
+        "EDUCATION": [2, 3],
+        "PAY_0": [0, -1],
+        "ID": [101, 102],
+        TARGET: [0, 1],
+    })
+
+    assert numeric_measurement_columns(frame) == ["LIMIT_BAL", "AGE"]
