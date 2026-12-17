@@ -218,7 +218,10 @@ with quality:
 
 with model_tab:
     st.subheader("Credit-default prediction")
-    st.warning("Educational baseline only. Not suitable for real lending or customer-level decisions.")
+    st.warning(
+        "Educational baseline only—not suitable for real lending or customer-level decisions. "
+        "The source includes demographic fields; this model has not been fairness-audited."
+    )
     model_name = st.selectbox("Model", ["Logistic Regression", "Random Forest"])
     if st.button("Train and evaluate model", type="primary"):
         with st.spinner("Training model and evaluating held-out data..."):
