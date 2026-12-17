@@ -22,7 +22,7 @@ def portfolio_summary(frame: pd.DataFrame) -> dict:
         "records": int(len(frame)),
         "labelled_records": labelled_records,
         "unlabelled_records": int(len(frame) - labelled_records),
-        "default_rate": float(defaults / labelled_records) if labelled_records else 0.0,
+        "default_rate": float(defaults / labelled_records) if labelled_records else None,
         "defaults": defaults,
         "non_defaults": non_defaults,
     }
