@@ -1,55 +1,73 @@
 # Credence
 
-**Private financial intelligence and credit-risk analytics MVP.**
+Credence is a local Streamlit app for exploratory credit-portfolio analysis using the UCI Default of Credit Card Clients dataset or a compatible CSV.
 
-Credence analyses the UCI Default of Credit Card Clients dataset. It combines data quality checks, portfolio analytics, DuckDB SQL, a baseline credit-default model, and an optional Gemini-powered business analyst.
+> **Scope:** This is an educational analytics project, not a production credit-scoring or lending system. It must not be used to approve or reject applicants.
 
-> This is an educational analytics project using a public historical dataset. It is not a credit decisioning system and must not be used to approve or reject real applicants.
+## What it does
 
-## MVP features
+- Loads the UCI dataset (30,000 records) or a CSV containing the target column `default.payment.next.month`.
+- Summarizes labelled records, defaults, non-defaults and the observed default rate.
+- Checks missing values, duplicate rows and invalid target labels; profiles columns and plots numeric distributions and correlations.
+- Compares default rates across available segments and runs a fixed aggregate query with DuckDB.
+- Trains Logistic Regression or Random Forest classifiers and reports test metrics, a confusion matrix and model signals.
+- Optionally sends aggregate portfolio facts and the analyst's question to Gemini for a written explanation. The app does not send customer rows to Gemini.
 
-- Load the UCI dataset (30,000 records), normalize its `X1`–`X23` API fields to semantic names, or upload a CSV.
-- Validate the target, missing values, invalid labels, and duplicate rows.
-- Profile columns and explore numeric distributions, correlations, and default rates by segment, including latest repayment status (`PAY_0`).
-- Run SQL aggregations with DuckDB.
-- Train and evaluate Logistic Regression or Random Forest with validation-based threshold selection, balanced accuracy, specificity, ROC-AUC, PR-AUC, confusion matrices, and model-specific signal-strength summaries.
-- Ask Gemini to explain aggregate results. The API is optional; the integration uses an allowlisted aggregate context and separate system instructions for safe, grounded responses.
+## Run locally (Windows PowerShell)
 
-## Quick start (Windows PowerShell)
+Use Python 3.11.
 
 ```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
-Copy-Item .env.example .env
 streamlit run app.py
 ```
 
-Open the local URL printed by Streamlit.
+Open the local address printed by Streamlit. The UCI loader needs internet access.
 
-## Run automated tests
+## Use a CSV
 
-Install the development dependencies and run the test suite:
+Upload a CSV from the app sidebar. It must contain the binary target column:
+
+```text
+default.payment.next.month
+```
+
+Target values must be `0` (no observed default) or `1` (observed default). Other columns are used as candidate features; an `ID` column is excluded from model training.
+
+A small synthetic CSV can be used to check the upload and app workflow. Results from synthetic data are only a functional test and should not be presented as evidence of model performance.
+
+## Optional Gemini setup
+
+1. Copy `.env.example` to `.env`.
+2. Add your API key to `GEMINI_API_KEY`.
+3. Keep `.env` local; do not commit API keys or confidential data.
+
+The default model is `gemini-3.8-flash`; `GEMINI_MODEL` can override it. The AI analyst is optional. Without a working key or API connection, the portfolio, data-quality and model tabs remain available.
+
+The Gemini wrapper allowlists aggregate fields, keeps its system instructions separate from the analyst's question, and treats that question as untrusted input. These are safeguards, not a guarantee that generated text is correct; review AI responses before using them.
+
+## Run checks
 
 ```powershell
 pip install -r requirements-dev.txt
-pytest -q
+python -m compileall -q app.py src tests
+python -m pytest -q
 ```
 
-The tests cover Streamlit startup, CSV and UCI loading, target-label validation, portfolio calculations, DuckDB aggregation, model preprocessing, and the AI key guard and aggregate-only Gemini prompt.
+GitHub Actions runs the syntax check and tests on pushes and pull requests to `main`.
 
-## Gemini setup (optional)
+## Model approach and limitations
 
-1. Create a free API key in [Google AI Studio](https://aistudio.google.com/).
-2. Put it in `.env` as `GEMINI_API_KEY=...`.
-3. Keep `.env` private. Never commit API keys or customer data.
+- Uses a stratified 80/20 train/test split.
+- Selects the classification threshold using F1 on a validation split taken from the training data.
+- Reports accuracy, precision, recall, F1, balanced accuracy, specificity, ROC-AUC and PR-AUC (average precision).
+- Treats UCI demographic and repayment-status codes as categorical features and excludes `ID`.
+- Displays feature importance for Random Forest or absolute coefficients for Logistic Regression. These are model-specific signals, not causal explanations.
 
-Without a key, the rest of Credence works; the AI Analyst displays setup instructions.
-
-## Dataset
-
-Default dataset: [UCI Default of Credit Card Clients (ID 350)](https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients). The app retrieves it using `ucimlrepo`. You can alternatively upload a CSV with the target column `default.payment.next.month`.
+The model is an exploratory baseline. It has not been calibrated, externally validated or assessed for fairness, legal compliance or suitability for real credit decisions. The source data is historical, and descriptive relationships do not establish causation.
 
 ## Project structure
 
@@ -62,29 +80,14 @@ credence/
 │   ├── modeling.py
 │   └── ai.py
 ├── docs/
-│   ├── architecture.md
-│   ├── methodology.md
-│   ├── data_dictionary.md
-│   ├── demo_walkthrough.md
-│   └── acceptance_checklist.md
 ├── tests/
 ├── .github/workflows/tests.yml
 ├── .env.example
-├── .gitignore
 ├── requirements.txt
 └── requirements-dev.txt
 ```
 
-## Methodology and limitations
+## References
 
-- The target is next-month payment default.
-- `ID` is excluded from model features.
-- The train/test split is stratified.
-- Metrics include precision, recall, F1 and ROC-AUC; accuracy alone is not sufficient for an imbalanced target.
-- The model is a demonstration baseline. It has not been calibrated, externally validated, or assessed for fairness or regulatory suitability.
-- Dataset fields describe historical customers; associations are not causal explanations.
-- Gemini receives only a compact aggregate summary and the user's question, not the row-level dataset.
-
-## Status
-
-The MVP implementation, documentation, automated tests, and GitHub Actions checks are in place. The application still needs a local end-to-end smoke test with the selected runtime and dataset source before it is presented as a verified running demo. The Gemini integration remains optional and requires a local API key.
+- [UCI Default of Credit Card Clients (dataset 350)](https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients)
+- [Google AI Studio](https://aistudio.google.com/) (optional Gemini API key)
