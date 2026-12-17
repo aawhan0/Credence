@@ -11,7 +11,7 @@ python -m compileall -q app.py src tests
 python -m pytest -q
 ```
 
-The expected test suite currently contains 18 tests. GitHub Actions runs the syntax check and test suite on pushes to `main`, pull requests to `main`, and manual workflow dispatches.
+The expected test suite currently contains 19 tests. GitHub Actions runs the syntax check and test suite on pushes to `main`, pull requests to `main`, and manual workflow dispatches.
 
 ## Local application smoke test
 
@@ -21,7 +21,7 @@ The expected test suite currently contains 18 tests. GitHub Actions runs the syn
 4. Load the UCI dataset. Confirm the source name and row count appear.
 5. Check the portfolio summary and download the aggregate summary CSV.
 6. Open Data quality & SQL. Check the missing/invalid target metrics, column profile, numeric histogram, correlation matrix, and DuckDB aggregate.
-7. Train both Logistic Regression and Random Forest. Confirm the five evaluation metrics, confusion matrix, and model-signal chart render.
+7. Train both Logistic Regression and Random Forest. Confirm the expanded test metrics, validation-only threshold table, threshold chart, confusion matrix, majority-class baseline, and model-signal chart render.
 8. Upload a CSV with the required target column and repeat the core checks. Also test a CSV without the target column and confirm that a clear error is shown.
 
 The UCI loader requires internet access. The CSV upload path can be used when the dataset download is unavailable.
