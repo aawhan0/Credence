@@ -6,7 +6,7 @@ import plotly.express as px
 import streamlit as st
 from dotenv import load_dotenv
 
-from src.data import TARGET, load_uci_dataset, load_uploaded_csv, validate_data
+from src.data import TARGET, load_uci_dataset, load_uploaded_csv, missing_value_summary, validate_data
 from src.analytics import portfolio_summary, default_by_segment, run_duckdb_summary
 from src.modeling import train_model
 from src.ai import ask_gemini
@@ -171,7 +171,7 @@ with quality:
     q4.metric("Missing target", checks["target_missing"] if checks["target_missing"] is not None else "N/A")
     q5.metric("Invalid target", checks["target_invalid"] if checks["target_invalid"] is not None else "N/A")
 
-    missing = frame.isna().sum().rename("missing").reset_index(names="column")
+    missing = missing_value_summary(frame)
     st.dataframe(missing[missing["missing"] > 0].sort_values("missing", ascending=False),
                  use_container_width=True, hide_index=True)
 
