@@ -1,6 +1,6 @@
 from io import StringIO
 
-from src.data import TARGET, load_uploaded_csv, validate_data
+from src.data import TARGET, load_uploaded_csv, missing_value_summary, validate_data
 
 
 class NamedStringIO(StringIO):
@@ -12,7 +12,10 @@ def test_load_uploaded_csv_trims_column_names_and_requires_target():
     bundle = load_uploaded_csv(source)
 
     assert bundle.source == "sample.csv"
-    assert list(bundle.frame.columns) == ["AGE", TARGET]
+    assert list(bundle.frame.columns) == [
+        "LIMIT_BAL", "SEX", "EDUCATION", "MARRIAGE",
+        "AGE", "PAY_0", "PAY_2", TARGET,
+    ]
     assert len(bundle.frame) == 2
 
 
@@ -37,7 +40,15 @@ def test_load_uci_dataset_renames_first_target_column(monkeypatch):
 
     fake_dataset = types.SimpleNamespace(
         data=types.SimpleNamespace(
-            features=pd.DataFrame({" AGE ": [25, 41]}),
+            features=pd.DataFrame({
+            "X1": [50000, 100000],
+            "X2": [1, 2],
+            "X3": [2, 1],
+            "X4": [1, 2],
+            "X5": [25, 41],
+            "X6": [0, -1],
+            "X7": [1, 0],
+        }),
             targets=pd.DataFrame({"original_target_name": [0, 1]}),
         )
     )
@@ -61,3 +72,18 @@ def test_load_uploaded_csv_rejects_missing_target():
 
     with pytest.raises(ValueError, match="must contain target column"):
         load_uploaded_csv(source)
+
+
+
+def test_missing_value_summary_uses_column_and_missing_headers():
+    import pandas as pd
+
+    frame = pd.DataFrame({"AGE": [25, None], "LIMIT_BAL": [1000, None]})
+
+    result = missing_value_summary(frame)
+
+    assert list(result.columns) == ["column", "missing"]
+    assert result.set_index("column")["missing"].to_dict() == {
+        "AGE": 1,
+        "LIMIT_BAL": 1,
+    }
