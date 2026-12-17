@@ -26,8 +26,19 @@ def test_model_trains_with_uci_string_category_fields():
     result = train_model(model_frame(), "Logistic Regression")
 
     assert result["test_size"] == 24
-    assert set(result["metrics"]) == {"Accuracy", "Precision", "Recall", "F1", "ROC-AUC"}
+    assert set(result["metrics"]) == {
+        "Accuracy", "Precision", "Recall", "F1",
+        "Balanced Accuracy", "Specificity", "ROC-AUC",
+        "PR-AUC (Average Precision)",
+    }
+    assert result["validation_size"] == 24
     assert result["confusion_matrix"].shape == (2, 2)
+    assert 0.20 <= result["selected_threshold"] <= 0.80
+    assert result["threshold_objective"] == "F1"
+    assert len(result["threshold_analysis"]) == 13
+    assert (result["threshold_analysis"]["threshold"] == 0.50).any()
+    assert result["threshold_analysis"]["selected"].sum() == 1
+    assert 0 <= result["majority_baseline_accuracy"] <= 1
     assert not result["feature_importance"].empty
     assert result["feature_importance"]["importance"].is_monotonic_decreasing
     feature_names = result["pipeline"].named_steps["preprocess"].get_feature_names_out()
@@ -55,3 +66,17 @@ def test_model_rejects_fractional_target_values_without_truncating():
 def test_model_rejects_unknown_model_name():
     with pytest.raises(ValueError, match="Unsupported model"):
         train_model(model_frame(), "Gradient Boosting")
+
+
+
+def test_random_forest_uses_validation_threshold_and_returns_expanded_metrics():
+    result = train_model(model_frame(), "Random Forest")
+
+    assert result["model_name"] == "Random Forest"
+    assert result["test_size"] == 24
+    assert result["validation_size"] == 24
+    assert "Balanced Accuracy" in result["metrics"]
+    assert "Specificity" in result["metrics"]
+    assert "PR-AUC (Average Precision)" in result["metrics"]
+    assert result["threshold_analysis"]["selected"].sum() == 1
+    assert not result["feature_importance"].empty
