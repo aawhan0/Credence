@@ -30,11 +30,12 @@ def train_model(frame: pd.DataFrame, model_name: str = "Logistic Regression") ->
     y_all = pd.to_numeric(frame[TARGET], errors="coerce")
     labelled = y_all.notna()
     data = frame.loc[labelled].copy()
-    y = y_all.loc[labelled].astype(int)
+    y_numeric = y_all.loc[labelled]
 
-    if not y.isin([0, 1]).all():
-        invalid = sorted(y.loc[~y.isin([0, 1])].unique().tolist())
+    if not y_numeric.isin([0, 1]).all():
+        invalid = sorted(y_numeric.loc[~y_numeric.isin([0, 1])].unique().tolist())
         raise ValueError(f"Target must contain only 0 and 1; found: {invalid}.")
+    y = y_numeric.astype(int)
     if y.nunique() != 2:
         raise ValueError("Target must contain both classes (0 and 1).")
     if len(data) < 50:
