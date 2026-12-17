@@ -177,7 +177,7 @@ with model_tab:
             st.subheader("Top model signals")
             st.caption(
                 "Relative signal strength within this fitted model. These associations are not causal "
-                and must not be treated as lending rules."
+                "and must not be treated as lending rules."
             )
             fig = px.bar(
                 importance.sort_values("importance", ascending=True),
