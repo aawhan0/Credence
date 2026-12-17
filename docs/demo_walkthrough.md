@@ -22,9 +22,9 @@ Show the segment comparison and the DuckDB aggregate. Explain that the app execu
 
 ## 4. Predictive baseline
 
-Train Logistic Regression, then optionally compare with Random Forest. Walk through the held-out test metrics: accuracy, precision, recall, F1, and ROC-AUC. Explain why accuracy alone can be misleading when target classes are imbalanced.
+Train Logistic Regression, then optionally compare with Random Forest. Walk through the untouched test metrics: accuracy, precision, recall, F1, balanced accuracy, specificity, ROC-AUC, and PR-AUC (average precision). Explain why accuracy alone can be misleading when target classes are imbalanced. Show the majority-class baseline for context. The operating threshold is selected on a validation partition by maximum F1; the final 20% test partition is not used for threshold selection.
 
-Show the confusion matrix and top model signals. Be explicit that signal strength is model-specific, is not a causal explanation, and must not be converted into a lending rule. The pipeline uses a stratified 80/20 split and fits preprocessing within the training pipeline.
+Show the validation threshold table and chart, the final test confusion matrix, and top model signals. Be explicit that signal strength is model-specific, is not a causal explanation, and must not be converted into a lending rule. The pipeline uses a stratified 80/20 split and fits preprocessing within the training pipeline.
 
 ## 5. AI analyst
 
