@@ -27,4 +27,4 @@ def test_validate_data_reports_missing_and_invalid_target_labels():
     assert result["rows"] == 5
     assert result["target_missing"] == 1
     assert result["target_invalid"] == 2
-    assert result["target_classes"] == [0.0, 1.0]
+    assert result["target_classes"] == [0.0, 1.0, 2.0]
