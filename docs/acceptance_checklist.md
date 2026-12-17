@@ -11,7 +11,7 @@ python -m compileall -q app.py src tests
 python -m pytest -q
 ```
 
-The expected test suite currently contains 14 tests. GitHub Actions runs the syntax check and test suite on pushes to `main`, pull requests to `main`, and manual workflow dispatches.
+The expected test suite currently contains 15 tests. GitHub Actions runs the syntax check and test suite on pushes to `main`, pull requests to `main`, and manual workflow dispatches.
 
 ## Local application smoke test
 
