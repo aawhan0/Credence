@@ -55,7 +55,7 @@ def test_load_uci_dataset_renames_first_target_column(monkeypatch):
 
 
 def test_load_uploaded_csv_rejects_missing_target():
-    source = NamedStringIO("AGE,INCOME\\n25,50000\\n")
+    source = NamedStringIO("AGE,INCOME\n25,50000\n")
 
     import pytest
 
