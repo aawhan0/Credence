@@ -14,14 +14,10 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-from .data import TARGET
+from .data import TARGET, UCI_CATEGORICAL_COLUMNS
 
 
 SUPPORTED_MODELS = {"Logistic Regression", "Random Forest"}
-UCI_CATEGORICAL_COLUMNS = [
-    "SEX", "EDUCATION", "MARRIAGE",
-    "PAY_0", "PAY_2", "PAY_3", "PAY_4", "PAY_5", "PAY_6",
-]
 
 
 def train_model(frame: pd.DataFrame, model_name: str = "Logistic Regression") -> dict:
