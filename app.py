@@ -1,0 +1,164 @@
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+import pandas as pd
+import plotly.express as px
+import streamlit as st
+from dotenv import load_dotenv
+
+from src.data import TARGET, load_uci_dataset, load_uploaded_csv, validate_data
+from src.analytics import portfolio_summary, default_by_segment, run_duckdb_summary
+from src.modeling import train_model
+from src.ai import ask_gemini
+
+load_dotenv()
+
+st.set_page_config(page_title="Credence | Credit Risk Intelligence", page_icon="📊", layout="wide")
+
+st.markdown("""
+<style>
+    .block-container {padding-top: 1.6rem; max-width: 1400px;}
+    [data-testid="stMetric"] {background: rgba(120,120,120,.06); padding: 14px; border-radius: 12px;}
+</style>
+""", unsafe_allow_html=True)
+
+st.title("Credence")
+st.caption("Financial intelligence · Credit portfolio analytics")
+
+with st.sidebar:
+    st.header("Data workspace")
+    st.write("Choose a source to begin.")
+    uploaded = st.file_uploader("Upload a CSV", type=["csv"])
+    load_demo = st.button("Load UCI credit-default dataset", type="primary", use_container_width=True)
+    st.divider()
+    st.caption("The UCI dataset is public historical data. Uploaded data stays in this local app session.")
+
+if "frame" not in st.session_state:
+    st.session_state.frame = None
+    st.session_state.source = None
+if uploaded is not None:
+    try:
+        bundle = load_uploaded_csv(uploaded)
+        st.session_state.frame, st.session_state.source = bundle.frame, bundle.source
+    except Exception as exc:
+        st.error(f"Could not read CSV: {exc}")
+if load_demo:
+    with st.spinner("Downloading the UCI dataset..."):
+        try:
+            bundle = load_uci_dataset()
+            st.session_state.frame, st.session_state.source = bundle.frame, bundle.source
+        except Exception as exc:
+            st.error(f"Dataset download failed: {exc}")
+
+frame = st.session_state.frame
+if frame is None:
+    st.info("Load the UCI dataset or upload a CSV to open the analytics workspace.")
+    st.markdown("""
+    **What this MVP includes**
+    - Portfolio overview and segment-level default analysis
+    - Data quality checks and DuckDB aggregation
+    - Baseline credit-default classification
+    - Optional Gemini-powered business explanations
+    """)
+    st.stop()
+
+if TARGET not in frame.columns:
+    st.error(f"Required target column '{TARGET}' was not found.")
+    st.stop()
+
+summary = portfolio_summary(frame)
+st.caption(f"Data source: **{st.session_state.source}** · {len(frame):,} rows")
+
+overview, quality, model_tab, ai_tab = st.tabs([
+    "Portfolio overview", "Data quality & SQL", "Risk model", "AI analyst"
+])
+
+with overview:
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Records", f"{summary['records']:,}")
+    c2.metric("Observed defaults", f"{summary['defaults']:,}")
+    c3.metric("Default rate", f"{summary['default_rate']:.1%}")
+    c4.metric("Non-defaults", f"{summary['non_defaults']:,}")
+
+    left, right = st.columns(2)
+    with left:
+        counts = frame[TARGET].value_counts(dropna=False).rename_axis("Outcome").reset_index(name="Customers")
+        counts["Outcome"] = counts["Outcome"].map({0: "No default", 1: "Default"}).fillna("Missing / other")
+        fig = px.pie(counts, names="Outcome", values="Customers", hole=.55,
+                     title="Observed payment-default distribution")
+        st.plotly_chart(fig, use_container_width=True)
+    with right:
+        segment_candidates = [c for c in ["EDUCATION", "SEX", "MARRIAGE", "AGE"] if c in frame.columns]
+        if segment_candidates:
+            segment = st.selectbox("Explore default rate by", segment_candidates)
+            grouped = default_by_segment(frame, segment)
+            fig = px.bar(grouped, x=segment, y="default_rate", hover_data=["customers"],
+                         title=f"Default rate by {segment}", labels={"default_rate": "Default rate (%)"})
+            st.plotly_chart(fig, use_container_width=True)
+        else:
+            st.write("No standard demographic segment columns found in this uploaded dataset.")
+
+    st.subheader("Dataset preview")
+    st.dataframe(frame.head(12), use_container_width=True, hide_index=True)
+
+with quality:
+    st.subheader("Data quality checks")
+    checks = validate_data(frame)
+    q1, q2, q3, q4 = st.columns(4)
+    q1.metric("Missing cells", f"{checks['missing_cells']:,}")
+    q2.metric("Duplicate rows", f"{checks['duplicate_rows']:,}")
+    q3.metric("Columns", checks["columns"])
+    q4.metric("Target missing", checks["target_missing"] if checks["target_missing"] is not None else "N/A")
+    missing = frame.isna().sum().rename("missing").reset_index(names="column")
+    st.dataframe(missing[missing["missing"] > 0].sort_values("missing", ascending=False),
+                 use_container_width=True, hide_index=True)
+    st.subheader("DuckDB portfolio query")
+    st.caption("Fixed aggregate query; no user-generated SQL is executed.")
+    try:
+        st.dataframe(run_duckdb_summary(frame), use_container_width=True, hide_index=True)
+    except Exception as exc:
+        st.error(f"DuckDB query failed: {exc}")
+
+with model_tab:
+    st.subheader("Credit-default prediction")
+    st.warning("Educational baseline only. Not suitable for real lending or customer-level decisions.")
+    model_name = st.selectbox("Model", ["Logistic Regression", "Random Forest"])
+    if st.button("Train and evaluate model", type="primary"):
+        with st.spinner("Training model and evaluating held-out data..."):
+            try:
+                st.session_state.model_result = train_model(frame, model_name)
+            except Exception as exc:
+                st.error(f"Model training failed: {exc}")
+    result = st.session_state.get("model_result")
+    if result:
+        st.caption(f"{result['model_name']} · held-out test records: {result['test_size']:,}")
+        metric_cols = st.columns(5)
+        for col, (name, value) in zip(metric_cols, result["metrics"].items()):
+            col.metric(name, f"{value:.3f}")
+        cm = result["confusion_matrix"]
+        cm_frame = pd.DataFrame(cm, index=["Actual 0", "Actual 1"], columns=["Predicted 0", "Predicted 1"])
+        st.write("Confusion matrix")
+        st.dataframe(cm_frame, use_container_width=False)
+        st.caption("Use precision, recall and ROC-AUC alongside accuracy; the target classes are imbalanced.")
+
+with ai_tab:
+    st.subheader("Ask the AI business analyst")
+    st.write("Gemini receives your question and aggregate portfolio metrics only—not individual customer rows.")
+    question = st.text_area("Your question", placeholder="What does the observed default rate tell us, and what should an analyst investigate next?")
+    if st.button("Generate explanation", disabled=not question.strip()):
+        context = {
+            **summary,
+            "default_rate_percent": round(summary["default_rate"] * 100, 2),
+            "source": st.session_state.source,
+            "available_columns": list(frame.columns),
+        }
+        with st.spinner("Generating a grounded explanation..."):
+            try:
+                st.markdown(ask_gemini(question, context))
+            except Exception as exc:
+                st.error(str(exc))
+
+st.divider()
+st.caption("Credence MVP · Local-first analytics · Results depend on the selected dataset and validation choices.")
