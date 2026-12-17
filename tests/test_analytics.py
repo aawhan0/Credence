@@ -39,3 +39,13 @@ def test_duckdb_summary_returns_record_and_labelled_counts():
     assert result["labelled_customers"] == 3
     assert result["defaults"] == 2
     assert result["default_rate_pct"] == pytest.approx(66.67)
+
+
+def test_portfolio_summary_returns_no_rate_when_there_are_no_valid_labels():
+    frame = pd.DataFrame({TARGET: [None, "unknown", 2]})
+
+    result = portfolio_summary(frame)
+
+    assert result["labelled_records"] == 0
+    assert result["unlabelled_records"] == 3
+    assert result["default_rate"] is None
