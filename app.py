@@ -252,13 +252,73 @@ with model_tab:
                 st.session_state.pop("model_result", None)
     result = st.session_state.get("model_result")
     if result:
-        st.caption(f"{result['model_name']} · held-out test records: {result['test_size']:,}")
-        metric_cols = st.columns(5)
-        for col, (name, value) in zip(metric_cols, result["metrics"].items()):
-            col.metric(name, f"{value:.3f}")
+        st.caption(
+            f"{result['model_name']} · held-out test records: {result['test_size']:,} · "
+            f"validation records: {result['validation_size']:,}"
+        )
+        st.info(
+            f"Operating threshold: {result['selected_threshold']:.2f} "
+            f"(selected on validation data by highest F1; test data was not used to select it)."
+        )
+
+        metric_items = list(result["metrics"].items())
+        for row_start in range(0, len(metric_items), 4):
+            metric_cols = st.columns(4)
+            for col, (name, value) in zip(metric_cols, metric_items[row_start:row_start + 4]):
+                col.metric(name, f"{value:.3f}")
+
+        st.caption(
+            f"Majority-class baseline accuracy on this test split: "
+            f"{result['majority_baseline_accuracy']:.3f}. "
+            "Compare this with balanced accuracy, recall and PR-AUC—not accuracy alone."
+        )
+
+        st.subheader("Validation threshold analysis")
+        st.caption(
+            "Each row is evaluated on the validation partition. The selected row maximizes F1; "
+            "the final metrics above are then calculated once on the untouched test partition."
+        )
+        threshold_display = result["threshold_analysis"].rename(columns={
+            "threshold": "Threshold",
+            "precision": "Precision",
+            "recall": "Recall",
+            "f1": "F1",
+            "specificity": "Specificity",
+            "balanced_accuracy": "Balanced accuracy",
+            "selected": "Selected",
+        })
+        st.dataframe(
+            threshold_display.style.format({
+                "Threshold": "{:.2f}",
+                "Precision": "{:.3f}",
+                "Recall": "{:.3f}",
+                "F1": "{:.3f}",
+                "Specificity": "{:.3f}",
+                "Balanced accuracy": "{:.3f}",
+            }),
+            use_container_width=True,
+            hide_index=True,
+        )
+
+        threshold_chart_data = result["threshold_analysis"].melt(
+            id_vars=["threshold", "selected"],
+            value_vars=["precision", "recall", "f1", "specificity"],
+            var_name="metric",
+            value_name="score",
+        )
+        threshold_fig = px.line(
+            threshold_chart_data,
+            x="threshold",
+            y="score",
+            color="metric",
+            markers=True,
+            title="Validation metrics across classification thresholds",
+        )
+        st.plotly_chart(threshold_fig, use_container_width=True)
+
         cm = result["confusion_matrix"]
         cm_frame = pd.DataFrame(cm, index=["Actual 0", "Actual 1"], columns=["Predicted 0", "Predicted 1"])
-        st.write("Confusion matrix")
+        st.subheader("Confusion matrix · untouched test set")
         st.dataframe(cm_frame, use_container_width=False)
 
         importance = result.get("feature_importance")
