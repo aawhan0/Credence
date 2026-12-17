@@ -11,7 +11,7 @@ def ask_gemini(question: str, summary: dict) -> str:
     from google import genai
 
     client = genai.Client(api_key=api_key)
-    model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
     prompt = f"""
 You are Credence's financial analytics explainer.
 Answer using only the aggregate facts supplied below. Do not invent figures,
