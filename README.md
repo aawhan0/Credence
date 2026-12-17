@@ -8,7 +8,7 @@ Credence analyses the UCI Default of Credit Card Clients dataset. It combines da
 
 ## MVP features
 
-- Load the UCI dataset (30,000 records) or upload a CSV.
+- Load the UCI dataset (30,000 records), normalize its `X1`–`X23` API fields to semantic names, or upload a CSV.
 - Validate the target, missing values, invalid labels, and duplicate rows.
 - Profile columns and explore numeric distributions, correlations, and default rates by segment, including latest repayment status (`PAY_0`).
 - Run SQL aggregations with DuckDB.
