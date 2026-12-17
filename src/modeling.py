@@ -18,6 +18,10 @@ from .data import TARGET
 
 
 SUPPORTED_MODELS = {"Logistic Regression", "Random Forest"}
+UCI_CATEGORICAL_COLUMNS = [
+    "SEX", "EDUCATION", "MARRIAGE",
+    "PAY_0", "PAY_2", "PAY_3", "PAY_4", "PAY_5", "PAY_6",
+]
 
 
 def train_model(frame: pd.DataFrame, model_name: str = "Logistic Regression") -> dict:
@@ -48,8 +52,8 @@ def train_model(frame: pd.DataFrame, model_name: str = "Logistic Regression") ->
     if X.empty:
         raise ValueError("No usable feature columns remain after excluding the target and ID.")
 
-    # These UCI fields are category codes, not continuous measurements.
-    for column in ["SEX", "EDUCATION", "MARRIAGE"]:
+    # UCI demographic and repayment-status codes are categories, not measurements.
+    for column in UCI_CATEGORICAL_COLUMNS:
         if column in X.columns:
             X[column] = X[column].astype("string")
 
