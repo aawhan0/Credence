@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import pandas as pd
 import plotly.express as px
 import streamlit as st
@@ -35,22 +36,25 @@ with st.sidebar:
 if "frame" not in st.session_state:
     st.session_state.frame = None
     st.session_state.source = None
-    st.session_state.data_key = None
     st.session_state.uploaded_key = None
 
 if uploaded is None:
     st.session_state.uploaded_key = None
-elif uploaded is not None:
-    upload_key = (uploaded.name, uploaded.size)
+else:
+    upload_key = (
+        uploaded.name,
+        hashlib.sha256(uploaded.getvalue()).hexdigest(),
+    )
     if upload_key != st.session_state.uploaded_key:
+        st.session_state.uploaded_key = upload_key
+        st.session_state.frame = None
+        st.session_state.source = None
+        st.session_state.pop("model_result", None)
         try:
             uploaded.seek(0)
             bundle = load_uploaded_csv(uploaded)
             st.session_state.frame = bundle.frame
             st.session_state.source = bundle.source
-            st.session_state.data_key = upload_key
-            st.session_state.uploaded_key = upload_key
-            st.session_state.pop("model_result", None)
         except Exception as exc:
             st.error(f"Could not read CSV: {exc}")
 
@@ -60,7 +64,6 @@ if load_demo:
             bundle = load_uci_dataset()
             st.session_state.frame = bundle.frame
             st.session_state.source = bundle.source
-            st.session_state.data_key = "uci-default-of-credit-card-clients"
             st.session_state.pop("model_result", None)
         except Exception as exc:
             st.error(f"Dataset download failed: {exc}")
