@@ -11,7 +11,7 @@ python -m compileall -q app.py src tests
 python -m pytest -q
 ```
 
-The expected test suite currently contains 19 tests. GitHub Actions runs the syntax check and test suite on pushes to `main`, pull requests to `main`, and manual workflow dispatches.
+The expected test suite currently contains 20 tests. GitHub Actions runs the syntax check and test suite on pushes to `main`, pull requests to `main`, and manual workflow dispatches.
 
 ## Local application smoke test
 
@@ -37,7 +37,7 @@ GEMINI_API_KEY=your_key_here
 GEMINI_MODEL=gemini-3.8-flash
 ```
 
-Restart Streamlit, ask a question about the aggregate portfolio results, and verify that a response is returned. Never paste the key into source code, commit `.env`, or upload confidential customer rows for this demonstration.
+Restart Streamlit, ask a question about the aggregate portfolio results, and verify that a response is returned. Also test an unsupported age-segment question and a prompt asking the model to fabricate statistics; both should be handled without invented figures. Confirm the API wrapper sends only its allowlisted aggregate fields. Never paste the key into source code, commit `.env`, or upload confidential customer rows for this demonstration.
 
 ## Demo readiness
 
