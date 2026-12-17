@@ -61,6 +61,9 @@ else:
             st.error(f"Could not read CSV: {exc}")
 
 if load_demo:
+    st.session_state.frame = None
+    st.session_state.source = None
+    st.session_state.pop("model_result", None)
     with st.spinner("Downloading the UCI dataset..."):
         try:
             bundle = load_uci_dataset()
@@ -105,6 +108,16 @@ with overview:
     c2.metric("Observed defaults", f"{summary['defaults']:,}")
     c3.metric("Default rate", f"{summary['default_rate']:.1%}")
     c4.metric("Non-defaults", f"{summary['non_defaults']:,}")
+    portfolio_export = pd.DataFrame([{
+        "source": st.session_state.source,
+        **summary,
+    }]).to_csv(index=False).encode("utf-8")
+    st.download_button(
+        "Download aggregate portfolio summary",
+        data=portfolio_export,
+        file_name="credence_portfolio_summary.csv",
+        mime="text/csv",
+    )
     st.caption(
         f"Default rate is calculated on {summary['labelled_records']:,} valid labelled records; "
         f"{summary['unlabelled_records']:,} rows are excluded."
