@@ -1,8 +1,5 @@
 from __future__ import annotations
 
-import os
-from pathlib import Path
-
 import pandas as pd
 import plotly.express as px
 import streamlit as st
@@ -38,17 +35,29 @@ with st.sidebar:
 if "frame" not in st.session_state:
     st.session_state.frame = None
     st.session_state.source = None
+    st.session_state.data_key = None
+
 if uploaded is not None:
-    try:
-        bundle = load_uploaded_csv(uploaded)
-        st.session_state.frame, st.session_state.source = bundle.frame, bundle.source
-    except Exception as exc:
-        st.error(f"Could not read CSV: {exc}")
+    upload_key = (uploaded.name, uploaded.size)
+    if upload_key != st.session_state.data_key:
+        try:
+            uploaded.seek(0)
+            bundle = load_uploaded_csv(uploaded)
+            st.session_state.frame = bundle.frame
+            st.session_state.source = bundle.source
+            st.session_state.data_key = upload_key
+            st.session_state.pop("model_result", None)
+        except Exception as exc:
+            st.error(f"Could not read CSV: {exc}")
+
 if load_demo:
     with st.spinner("Downloading the UCI dataset..."):
         try:
             bundle = load_uci_dataset()
-            st.session_state.frame, st.session_state.source = bundle.frame, bundle.source
+            st.session_state.frame = bundle.frame
+            st.session_state.source = bundle.source
+            st.session_state.data_key = "uci-default-of-credit-card-clients"
+            st.session_state.pop("model_result", None)
         except Exception as exc:
             st.error(f"Dataset download failed: {exc}")
 
@@ -68,8 +77,14 @@ if TARGET not in frame.columns:
     st.error(f"Required target column '{TARGET}' was not found.")
     st.stop()
 
+checks = validate_data(frame)
 summary = portfolio_summary(frame)
 st.caption(f"Data source: **{st.session_state.source}** · {len(frame):,} rows")
+if summary["unlabelled_records"]:
+    st.warning(
+        f"{summary['unlabelled_records']:,} row(s) have missing or invalid target labels. "
+        "They are excluded from default-rate calculations and model training."
+    )
 
 overview, quality, model_tab, ai_tab = st.tabs([
     "Portfolio overview", "Data quality & SQL", "Risk model", "AI analyst"
@@ -81,11 +96,16 @@ with overview:
     c2.metric("Observed defaults", f"{summary['defaults']:,}")
     c3.metric("Default rate", f"{summary['default_rate']:.1%}")
     c4.metric("Non-defaults", f"{summary['non_defaults']:,}")
+    st.caption(
+        f"Default rate is calculated on {summary['labelled_records']:,} valid labelled records; "
+        f"{summary['unlabelled_records']:,} rows are excluded."
+    )
 
     left, right = st.columns(2)
     with left:
-        counts = frame[TARGET].value_counts(dropna=False).rename_axis("Outcome").reset_index(name="Customers")
-        counts["Outcome"] = counts["Outcome"].map({0: "No default", 1: "Default"}).fillna("Missing / other")
+        target_values = pd.to_numeric(frame[TARGET], errors="coerce")
+        outcomes = target_values.map({0: "No default", 1: "Default"}).fillna("Missing / invalid")
+        counts = outcomes.value_counts(dropna=False).rename_axis("Outcome").reset_index(name="Customers")
         fig = px.pie(counts, names="Outcome", values="Customers", hole=.55,
                      title="Observed payment-default distribution")
         st.plotly_chart(fig, use_container_width=True)
@@ -94,9 +114,13 @@ with overview:
         if segment_candidates:
             segment = st.selectbox("Explore default rate by", segment_candidates)
             grouped = default_by_segment(frame, segment)
-            fig = px.bar(grouped, x=segment, y="default_rate", hover_data=["customers"],
-                         title=f"Default rate by {segment}", labels={"default_rate": "Default rate (%)"})
-            st.plotly_chart(fig, use_container_width=True)
+            if not grouped.empty:
+                fig = px.bar(grouped, x=segment, y="default_rate", hover_data=["customers"],
+                             title=f"Default rate by {segment}",
+                             labels={"default_rate": "Default rate (%)"})
+                st.plotly_chart(fig, use_container_width=True)
+            else:
+                st.info("No valid target labels are available for this segment.")
         else:
             st.write("No standard demographic segment columns found in this uploaded dataset.")
 
@@ -105,12 +129,13 @@ with overview:
 
 with quality:
     st.subheader("Data quality checks")
-    checks = validate_data(frame)
-    q1, q2, q3, q4 = st.columns(4)
+    q1, q2, q3, q4, q5 = st.columns(5)
     q1.metric("Missing cells", f"{checks['missing_cells']:,}")
     q2.metric("Duplicate rows", f"{checks['duplicate_rows']:,}")
     q3.metric("Columns", checks["columns"])
-    q4.metric("Target missing", checks["target_missing"] if checks["target_missing"] is not None else "N/A")
+    q4.metric("Missing target", checks["target_missing"] if checks["target_missing"] is not None else "N/A")
+    q5.metric("Invalid target", checks["target_invalid"] if checks["target_invalid"] is not None else "N/A")
+
     missing = frame.isna().sum().rename("missing").reset_index(names="column")
     st.dataframe(missing[missing["missing"] > 0].sort_values("missing", ascending=False),
                  use_container_width=True, hide_index=True)
@@ -131,6 +156,7 @@ with model_tab:
                 st.session_state.model_result = train_model(frame, model_name)
             except Exception as exc:
                 st.error(f"Model training failed: {exc}")
+                st.session_state.pop("model_result", None)
     result = st.session_state.get("model_result")
     if result:
         st.caption(f"{result['model_name']} · held-out test records: {result['test_size']:,}")
@@ -146,7 +172,10 @@ with model_tab:
 with ai_tab:
     st.subheader("Ask the AI business analyst")
     st.write("Gemini receives your question and aggregate portfolio metrics only—not individual customer rows.")
-    question = st.text_area("Your question", placeholder="What does the observed default rate tell us, and what should an analyst investigate next?")
+    question = st.text_area(
+        "Your question",
+        placeholder="What does the observed default rate tell us, and what should an analyst investigate next?"
+    )
     if st.button("Generate explanation", disabled=not question.strip()):
         context = {
             **summary,
