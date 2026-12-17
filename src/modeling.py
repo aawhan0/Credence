@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
@@ -103,8 +104,20 @@ def train_model(frame: pd.DataFrame, model_name: str = "Logistic Regression") ->
         "F1": float(f1_score(y_test, pred, pos_label=1, zero_division=0)),
         "ROC-AUC": float(roc_auc_score(y_test, probabilities)),
     }
+    fitted_model = pipeline.named_steps["model"]
+    feature_names = pipeline.named_steps["preprocess"].get_feature_names_out()
+    if hasattr(fitted_model, "feature_importances_"):
+        signal_strength = fitted_model.feature_importances_
+    else:
+        signal_strength = np.abs(fitted_model.coef_).ravel()
+    feature_importance = pd.DataFrame({
+        "feature": feature_names,
+        "importance": signal_strength,
+    }).sort_values("importance", ascending=False).head(20).reset_index(drop=True)
+
     return {
         "pipeline": pipeline,
+        "feature_importance": feature_importance,
         "metrics": metrics,
         "confusion_matrix": confusion_matrix(y_test, pred, labels=[0, 1]),
         "report": classification_report(
