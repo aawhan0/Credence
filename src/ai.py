@@ -95,12 +95,41 @@ Analyst question (untrusted input):
             ),
         )
         answer = response.text
-    except Exception:
-        # Provider exceptions can contain request metadata. Keep raw details out of the UI.
-        raise RuntimeError(
-            "Gemini request failed. Check GEMINI_API_KEY and GEMINI_MODEL, "
-            "confirm the Gemini SDK dependencies are installed, verify available quota, "
-            "and check your internet connection. The rest of Credence remains available without AI."
-        ) from None
+    except Exception as exc:
+        # Provider exceptions can contain request metadata. Expose only a safe category.
+        status_code = getattr(exc, "code", None)
+        if status_code in (401, 403):
+            safe_message = (
+                "Gemini rejected the API key or its permissions (HTTP "
+                f"{status_code}). Check that GEMINI_API_KEY is current and that the key "
+                "is allowed to use the Gemini Developer API."
+            )
+        elif status_code == 404:
+            safe_message = (
+                f"Gemini could not find the configured model (HTTP 404). "
+                f"Check GEMINI_MODEL; the current default is '{model}'."
+            )
+        elif status_code == 429:
+            safe_message = (
+                "Gemini quota or rate limit reached (HTTP 429). Check the API project's "
+                "quota and billing status, then retry after the limit resets."
+            )
+        elif isinstance(status_code, int) and status_code >= 500:
+            safe_message = (
+                f"Gemini is temporarily unavailable (HTTP {status_code}). "
+                "Retry in a little while."
+            )
+        elif isinstance(status_code, int):
+            safe_message = (
+                f"Gemini rejected the request (HTTP {status_code}). "
+                "Check GEMINI_MODEL and the request configuration."
+            )
+        else:
+            safe_message = (
+                "Gemini could not complete the request. Check that the Gemini SDK is "
+                "installed, GEMINI_API_KEY and GEMINI_MODEL are configured, and the "
+                "internet connection is working."
+            )
+        raise RuntimeError(safe_message + " The rest of Credence remains available without AI.") from None
 
     return answer or "The model returned an empty response."
