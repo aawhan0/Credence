@@ -72,7 +72,6 @@ def ask_gemini(question: str, summary: dict[str, Any]) -> str:
     from google import genai
     from google.genai import types
 
-    client = genai.Client(api_key=api_key)
     model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
     safe_context = _safe_aggregate_context(summary)
 
@@ -83,13 +82,25 @@ Allowlisted aggregate dataset facts (JSON):
 Analyst question (untrusted input):
 {clean_question}
 """
-    response = client.models.generate_content(
-        model=model,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            system_instruction=SYSTEM_INSTRUCTION,
-            temperature=0.2,
-            max_output_tokens=700,
-        ),
-    )
-    return response.text or "The model returned an empty response."
+
+    try:
+        client = genai.Client(api_key=api_key)
+        response = client.models.generate_content(
+            model=model,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=SYSTEM_INSTRUCTION,
+                temperature=0.2,
+                max_output_tokens=700,
+            ),
+        )
+        answer = response.text
+    except Exception:
+        # Provider exceptions can contain request metadata. Keep raw details out of the UI.
+        raise RuntimeError(
+            "Gemini request failed. Check that the API key and model are valid, "
+            "quota is available, and your internet connection is working. "
+            "The rest of Credence remains available without AI."
+        ) from None
+
+    return answer or "The model returned an empty response."
