@@ -84,3 +84,36 @@ def test_ai_analyst_hides_raw_provider_errors(monkeypatch):
 
     assert "PRIVATE_PROVIDER_TOKEN" not in str(error.value)
     assert "internet connection" in str(error.value)
+
+
+@pytest.mark.parametrize(
+    ("status_code", "expected"),
+    [
+        (401, "rejected the API key"),
+        (404, "could not find the configured model"),
+        (429, "quota or rate limit"),
+    ],
+)
+def test_ai_analyst_classifies_common_api_errors(monkeypatch, status_code, expected):
+    from google import genai
+
+    class FakeApiError(RuntimeError):
+        def __init__(self):
+            super().__init__("sensitive provider details must not be shown")
+            self.code = status_code
+
+    class FakeModels:
+        def generate_content(self, *, model, contents, config):
+            raise FakeApiError()
+
+    class FakeClient:
+        def __init__(self, api_key):
+            self.models = FakeModels()
+
+    monkeypatch.setattr(genai, "Client", FakeClient)
+    monkeypatch.setenv("GEMINI_API_KEY", "test-only-key")
+
+    with pytest.raises(RuntimeError, match=expected) as error:
+        ask_gemini("Summarize the portfolio.", {"records": 10})
+
+    assert "sensitive provider details" not in str(error.value)
