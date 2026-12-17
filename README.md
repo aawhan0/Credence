@@ -61,9 +61,16 @@ credence/
 │   ├── analytics.py
 │   ├── modeling.py
 │   └── ai.py
+├── docs/
+│   ├── architecture.md
+│   ├── methodology.md
+│   └── demo_walkthrough.md
+├── tests/
+├── .github/workflows/tests.yml
 ├── .env.example
 ├── .gitignore
-└── requirements.txt
+├── requirements.txt
+└── requirements-dev.txt
 ```
 
 ## Methodology and limitations
@@ -78,4 +85,4 @@ credence/
 
 ## Status
 
-Initial repository scaffold. Model results and screenshots should be added only after the application is run and verified.
+The MVP implementation, documentation, automated tests, and GitHub Actions checks are in place. The application still needs a local end-to-end smoke test with the selected runtime and dataset source before it is presented as a verified running demo. The Gemini integration remains optional and requires a local API key.
