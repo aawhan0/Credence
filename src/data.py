@@ -6,6 +6,34 @@ import pandas as pd
 
 TARGET = "default.payment.next.month"
 
+# UCI dataset 350 exposes the original variables as X1..X23 through its API.
+# Normalize those API labels to their documented semantic names for the app.
+UCI_FEATURE_NAME_MAP = {
+    "X1": "LIMIT_BAL",
+    "X2": "SEX",
+    "X3": "EDUCATION",
+    "X4": "MARRIAGE",
+    "X5": "AGE",
+    "X6": "PAY_0",
+    "X7": "PAY_2",
+    "X8": "PAY_3",
+    "X9": "PAY_4",
+    "X10": "PAY_5",
+    "X11": "PAY_6",
+    "X12": "BILL_AMT1",
+    "X13": "BILL_AMT2",
+    "X14": "BILL_AMT3",
+    "X15": "BILL_AMT4",
+    "X16": "BILL_AMT5",
+    "X17": "BILL_AMT6",
+    "X18": "PAY_AMT1",
+    "X19": "PAY_AMT2",
+    "X20": "PAY_AMT3",
+    "X21": "PAY_AMT4",
+    "X22": "PAY_AMT5",
+    "X23": "PAY_AMT6",
+}
+
 
 @dataclass
 class DataBundle:
@@ -22,12 +50,31 @@ def _clean_column_names(frame: pd.DataFrame) -> pd.DataFrame:
     return cleaned
 
 
+def missing_value_summary(frame: pd.DataFrame) -> pd.DataFrame:
+    """Return a Pandas-version-compatible missing-count table."""
+    return (
+        frame.isna()
+        .sum()
+        .rename_axis("column")
+        .reset_index(name="missing")
+    )
+
+
 def load_uci_dataset() -> DataBundle:
-    """Fetch the public UCI credit-default dataset."""
+    """Fetch UCI dataset 350 and normalize its API column labels."""
     from ucimlrepo import fetch_ucirepo
 
     dataset = fetch_ucirepo(id=350)
     features = _clean_column_names(dataset.data.features)
+    features = features.rename(
+        columns={
+            name: semantic_name
+            for name, semantic_name in UCI_FEATURE_NAME_MAP.items()
+            if name in features.columns
+        }
+    )
+    features = _clean_column_names(features)
+
     targets = dataset.data.targets
     if targets is None or targets.empty:
         raise ValueError("The UCI dataset response did not include a target column.")
