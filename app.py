@@ -251,6 +251,9 @@ with model_tab:
                 st.error(f"Model training failed: {exc}")
                 st.session_state.pop("model_result", None)
     result = st.session_state.get("model_result")
+    if result and result.get("model_name") != model_name:
+        result = None
+        st.info("Model selection changed. Train the selected model to display its evaluation results.")
     if result:
         st.caption(
             f"{result['model_name']} · held-out test records: {result['test_size']:,} · "
