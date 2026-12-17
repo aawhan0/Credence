@@ -17,9 +17,10 @@ def test_ai_analyst_sends_only_the_supplied_aggregate_context(monkeypatch):
     captured = {}
 
     class FakeModels:
-        def generate_content(self, *, model, contents):
+        def generate_content(self, *, model, contents, config):
             captured["model"] = model
             captured["contents"] = contents
+            captured["config"] = config
             return SimpleNamespace(text="Observed defaults are one third of labelled records.")
 
     class FakeClient:
@@ -33,11 +34,32 @@ def test_ai_analyst_sends_only_the_supplied_aggregate_context(monkeypatch):
 
     answer = ask_gemini(
         "Explain the observed rate.",
-        {"records": 120, "defaults": 40, "default_rate_percent": 33.33},
+        {
+            "records": 120,
+            "defaults": 40,
+            "default_rate_percent": 33.33,
+            "customer_rows": [{"customer_id": "PRIVATE-001", "balance": 12345}],
+            "private_notes": "must never leave the local app",
+        },
     )
 
     assert answer.startswith("Observed defaults")
     assert captured["model"] == "gemini-3.8-flash"
     assert "records" in captured["contents"]
     assert "Explain the observed rate." in captured["contents"]
-    assert "customer_001" not in captured["contents"]
+    assert "PRIVATE-001" not in captured["contents"]
+    assert "must never leave the local app" not in captured["contents"]
+    assert captured["config"].system_instruction
+    assert "untrusted input" in captured["config"].system_instruction.lower()
+    assert "never invent" in captured["config"].system_instruction.lower()
+
+
+
+def test_ai_analyst_rejects_empty_or_oversized_questions_before_api_call(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-only-key")
+
+    with pytest.raises(ValueError, match="Enter a question"):
+        ask_gemini("   ", {"records": 10})
+
+    with pytest.raises(ValueError, match="2,000 characters"):
+        ask_gemini("x" * 2001, {"records": 10})
