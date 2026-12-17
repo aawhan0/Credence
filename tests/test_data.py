@@ -12,10 +12,7 @@ def test_load_uploaded_csv_trims_column_names_and_requires_target():
     bundle = load_uploaded_csv(source)
 
     assert bundle.source == "sample.csv"
-    assert list(bundle.frame.columns) == [
-        "LIMIT_BAL", "SEX", "EDUCATION", "MARRIAGE",
-        "AGE", "PAY_0", "PAY_2", TARGET,
-    ]
+    assert list(bundle.frame.columns) == ["AGE", TARGET]
     assert len(bundle.frame) == 2
 
 
@@ -41,14 +38,14 @@ def test_load_uci_dataset_renames_first_target_column(monkeypatch):
     fake_dataset = types.SimpleNamespace(
         data=types.SimpleNamespace(
             features=pd.DataFrame({
-            "X1": [50000, 100000],
-            "X2": [1, 2],
-            "X3": [2, 1],
-            "X4": [1, 2],
-            "X5": [25, 41],
-            "X6": [0, -1],
-            "X7": [1, 0],
-        }),
+                "X1": [50000, 100000],
+                "X2": [1, 2],
+                "X3": [2, 1],
+                "X4": [1, 2],
+                "X5": [25, 41],
+                "X6": [0, -1],
+                "X7": [1, 0],
+            }),
             targets=pd.DataFrame({"original_target_name": [0, 1]}),
         )
     )
@@ -61,7 +58,10 @@ def test_load_uci_dataset_renames_first_target_column(monkeypatch):
     bundle = load_uci_dataset()
 
     assert bundle.source == "UCI Default of Credit Card Clients"
-    assert list(bundle.frame.columns) == ["AGE", TARGET]
+    assert list(bundle.frame.columns) == [
+        "LIMIT_BAL", "SEX", "EDUCATION", "MARRIAGE",
+        "AGE", "PAY_0", "PAY_2", TARGET,
+    ]
     assert bundle.frame[TARGET].tolist() == [0, 1]
 
 
