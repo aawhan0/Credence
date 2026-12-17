@@ -4,6 +4,8 @@ Source: [UCI Machine Learning Repository, dataset 350](https://archive.ics.uci.e
 
 The dataset contains 30,000 observations and 25 columns: 23 explanatory variables, an ID field, and the next-month default target. The records describe credit-card clients in Taiwan and payment activity from April through September 2005. Amounts are in New Taiwan dollars (NTD).
 
+The UCI API supplies the explanatory variables as `X1`–`X23` and the target as `Y`. Credence maps those feature labels to the semantic names shown below and maps the target to `default.payment.next.month` during ingestion.
+
 ## Field groups
 
 | Field(s) | Meaning | Treatment in Credence |
