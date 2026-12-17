@@ -12,7 +12,7 @@ Credence analyses the UCI Default of Credit Card Clients dataset. It combines da
 - Validate the target, missing values, invalid labels, and duplicate rows.
 - Profile columns and explore numeric distributions, correlations, and default rates by segment, including latest repayment status (`PAY_0`).
 - Run SQL aggregations with DuckDB.
-- Train and evaluate a Logistic Regression or Random Forest classifier, with model-specific signal-strength summaries.
+- Train and evaluate Logistic Regression or Random Forest with validation-based threshold selection, balanced accuracy, specificity, ROC-AUC, PR-AUC, confusion matrices, and model-specific signal-strength summaries.
 - Ask Gemini to explain aggregate results. The API is optional.
 
 ## Quick start (Windows PowerShell)
