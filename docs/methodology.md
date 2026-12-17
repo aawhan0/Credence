@@ -22,7 +22,7 @@ DuckDB runs a fixed aggregate query over the in-memory DataFrame. The MVP does n
 
 The MVP compares Logistic Regression and Random Forest using a stratified 80/20 train/test split and a fixed random seed. Preprocessing is fitted inside a scikit-learn Pipeline to reduce leakage. The ID field is excluded. Reported metrics include accuracy, precision, recall, F1 and ROC-AUC.
 
-The model is an exploratory baseline. Top model signals are shown using Random Forest feature importance or absolute Logistic Regression coefficients. These are model-specific associations, not causal explanations. The model is not calibrated or externally validated, and it is not assessed for fairness, legal compliance, or suitability for real credit decisions.
+The model is an exploratory baseline. Top model signals are shown using Random Forest feature importance or absolute Logistic Regression coefficients. These are model-specific associations, not causal explanations. The source includes demographic fields, and no fairness assessment has been performed. The model is not calibrated or externally validated, and it is not assessed for legal compliance or suitability for real credit decisions.
 
 ## AI analyst
 
