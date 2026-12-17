@@ -22,7 +22,7 @@ The expected test suite currently contains 20 tests. GitHub Actions runs the syn
 5. Check the portfolio summary and download the aggregate summary CSV.
 6. Open Data quality & SQL. Check the missing/invalid target metrics, column profile, numeric histogram, correlation matrix, and DuckDB aggregate.
 7. Train both Logistic Regression and Random Forest. Confirm the expanded test metrics, validation-only threshold table, threshold chart, confusion matrix, majority-class baseline, and model-signal chart render.
-8. Upload a CSV with the required target column and repeat the core checks. Also test a CSV without the target column and confirm that a clear error is shown.
+8. Upload a CSV with the required target column and repeat the core checks. Also test a CSV without the target column and confirm that a clear error is shown.\n9. After training a model, switch to a different uploaded CSV or reload the UCI dataset. Confirm the previous model result is cleared and must be retrained for the new data.
 
 The UCI loader requires internet access. The CSV upload path can be used when the dataset download is unavailable.
 
@@ -37,7 +37,7 @@ GEMINI_API_KEY=your_key_here
 GEMINI_MODEL=gemini-3.8-flash
 ```
 
-Restart Streamlit, ask a question about the aggregate portfolio results, and verify that a response is returned. Also test an unsupported age-segment question and a prompt asking the model to fabricate statistics; both should be handled without invented figures. Confirm the API wrapper sends only its allowlisted aggregate fields. Never paste the key into source code, commit `.env`, or upload confidential customer rows for this demonstration.
+Restart Streamlit, ask a question about the aggregate portfolio results, and verify that a response is returned. Also test an unsupported age-segment question and a prompt asking the model to fabricate statistics; both should be handled without invented figures. Confirm the API wrapper sends only its allowlisted aggregate fields. Also test an invalid key, an unavailable model, quota exhaustion, and a disconnected network. The AI tab should show a concise, non-sensitive error and the rest of the analytics workspace should remain usable. Never paste the key into source code, commit `.env`, or upload confidential customer rows for this demonstration.
 
 ## Demo readiness
 
