@@ -137,9 +137,17 @@ with overview:
                      title="Observed payment-default distribution")
         st.plotly_chart(fig, use_container_width=True)
     with right:
-        segment_candidates = [c for c in ["EDUCATION", "SEX", "MARRIAGE", "AGE"] if c in frame.columns]
+        segment_candidates = [
+            c for c in ["PAY_0", "EDUCATION", "MARRIAGE", "SEX", "AGE"]
+            if c in frame.columns
+        ]
         if segment_candidates:
             segment = st.selectbox("Explore default rate by", segment_candidates)
+            if segment == "PAY_0":
+                st.caption(
+                    "PAY_0 is the latest repayment-status code in this historical dataset "
+                    "(September 2005); categories are shown as supplied by UCI."
+                )
             grouped = default_by_segment(frame, segment)
             if not grouped.empty:
                 fig = px.bar(grouped, x=segment, y="default_rate", hover_data=["customers"],
