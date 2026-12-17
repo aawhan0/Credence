@@ -64,7 +64,8 @@ credence/
 ├── docs/
 │   ├── architecture.md
 │   ├── methodology.md
-│   └── demo_walkthrough.md
+│   ├── demo_walkthrough.md
+│   └── acceptance_checklist.md
 ├── tests/
 ├── .github/workflows/tests.yml
 ├── .env.example
