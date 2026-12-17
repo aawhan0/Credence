@@ -16,6 +16,8 @@ def model_frame():
         "SEX": rng.integers(1, 3, n_rows),
         "EDUCATION": rng.integers(1, 5, n_rows),
         "MARRIAGE": rng.integers(1, 4, n_rows),
+        "PAY_0": rng.choice([-2, -1, 0, 1, 2, 3], n_rows),
+        "PAY_2": rng.choice([-2, -1, 0, 1, 2, 3], n_rows),
         TARGET: np.tile([0, 1], n_rows // 2),
     })
 
@@ -28,6 +30,9 @@ def test_model_trains_with_uci_string_category_fields():
     assert result["confusion_matrix"].shape == (2, 2)
     assert not result["feature_importance"].empty
     assert result["feature_importance"]["importance"].is_monotonic_decreasing
+    assert result["feature_importance"]["feature"].str.startswith(
+        ("categorical__PAY_0_", "categorical__PAY_2_")
+    ).any()
 
 
 def test_model_rejects_non_binary_target_values():
