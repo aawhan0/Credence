@@ -1,0 +1,70 @@
+# Credence
+
+**Private financial intelligence and credit-risk analytics MVP.**
+
+Credence analyses the UCI Default of Credit Card Clients dataset. It combines data quality checks, portfolio analytics, DuckDB SQL, a baseline credit-default model, and an optional Gemini-powered business analyst.
+
+> This is an educational analytics project using a public historical dataset. It is not a credit decisioning system and must not be used to approve or reject real applicants.
+
+## MVP features
+
+- Load the UCI dataset (30,000 records) or upload a CSV.
+- Validate columns, missing values, duplicates, and basic ranges.
+- Explore default rates and portfolio segments.
+- Run SQL aggregations with DuckDB.
+- Train and evaluate a Logistic Regression or Random Forest classifier.
+- Ask Gemini to explain aggregate results. The API is optional.
+
+## Quick start (Windows PowerShell)
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+Copy-Item .env.example .env
+streamlit run app.py
+```
+
+Open the local URL printed by Streamlit.
+
+## Gemini setup (optional)
+
+1. Create a free API key in [Google AI Studio](https://aistudio.google.com/).
+2. Put it in `.env` as `GEMINI_API_KEY=...`.
+3. Keep `.env` private. Never commit API keys or customer data.
+
+Without a key, the rest of Credence works; the AI Analyst displays setup instructions.
+
+## Dataset
+
+Default dataset: [UCI Default of Credit Card Clients (ID 350)](https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients). The app retrieves it using `ucimlrepo`. You can alternatively upload a CSV with the target column `default.payment.next.month`.
+
+## Project structure
+
+```text
+credence/
+├── app.py
+├── src/
+│   ├── data.py
+│   ├── analytics.py
+│   ├── modeling.py
+│   └── ai.py
+├── .env.example
+├── .gitignore
+└── requirements.txt
+```
+
+## Methodology and limitations
+
+- The target is next-month payment default.
+- `ID` is excluded from model features.
+- The train/test split is stratified.
+- Metrics include precision, recall, F1 and ROC-AUC; accuracy alone is not sufficient for an imbalanced target.
+- The model is a demonstration baseline. It has not been calibrated, externally validated, or assessed for fairness or regulatory suitability.
+- Dataset fields describe historical customers; associations are not causal explanations.
+- Gemini receives only a compact aggregate summary and the user's question, not the row-level dataset.
+
+## Status
+
+Initial repository scaffold. Model results and screenshots should be added only after the application is run and verified.
