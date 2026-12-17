@@ -26,6 +26,8 @@ def test_model_trains_with_uci_string_category_fields():
     assert result["test_size"] == 24
     assert set(result["metrics"]) == {"Accuracy", "Precision", "Recall", "F1", "ROC-AUC"}
     assert result["confusion_matrix"].shape == (2, 2)
+    assert not result["feature_importance"].empty
+    assert result["feature_importance"]["importance"].is_monotonic_decreasing
 
 
 def test_model_rejects_non_binary_target_values():
