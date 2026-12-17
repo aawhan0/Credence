@@ -30,9 +30,9 @@ def test_model_trains_with_uci_string_category_fields():
     assert result["confusion_matrix"].shape == (2, 2)
     assert not result["feature_importance"].empty
     assert result["feature_importance"]["importance"].is_monotonic_decreasing
-    assert result["feature_importance"]["feature"].str.startswith(
-        ("categorical__PAY_0_", "categorical__PAY_2_")
-    ).any()
+    feature_names = result["pipeline"].named_steps["preprocess"].get_feature_names_out()
+    assert any(str(name).startswith("categorical__PAY_0_") for name in feature_names)
+    assert any(str(name).startswith("categorical__PAY_2_") for name in feature_names)
 
 
 def test_model_rejects_non_binary_target_values():
