@@ -35,7 +35,9 @@ with st.sidebar:
 
 if "frame" not in st.session_state:
     st.session_state.frame = None
+if "source" not in st.session_state:
     st.session_state.source = None
+if "uploaded_key" not in st.session_state:
     st.session_state.uploaded_key = None
 
 if uploaded is None:
