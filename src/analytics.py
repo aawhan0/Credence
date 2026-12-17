@@ -47,8 +47,8 @@ def default_by_segment(frame: pd.DataFrame, column: str) -> pd.DataFrame:
 
 def run_duckdb_summary(frame: pd.DataFrame) -> pd.DataFrame:
     """Run a fixed, read-only aggregate query over the in-memory frame."""
-    safe_frame = frame.copy()
-    safe_frame["_credence_target"] = _binary_target(frame)
+    # Register only the field needed for the aggregate query, not all source columns.
+    safe_frame = pd.DataFrame({"_credence_target": _binary_target(frame)})
 
     con = duckdb.connect(database=":memory:")
     try:
